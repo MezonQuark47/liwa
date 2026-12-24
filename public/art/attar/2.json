@@ -1,0 +1,27 @@
+{
+  "name": "Rose Column",
+  "description": "Perfume bottles in window light. Eight silhouettes, eight scents and three ways to cut the glass, at the hour when carved screens throw their stars on the wall.",
+  "image": "https://mezonquark47.github.io/liwa/art/attar/2-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Bottle",
+      "value": "Column"
+    },
+    {
+      "trait_type": "Cut",
+      "value": "Fluted"
+    },
+    {
+      "trait_type": "Scent",
+      "value": "Rose"
+    },
+    {
+      "trait_type": "Stopper",
+      "value": "Pearl"
+    },
+    {
+      "trait_type": "Light",
+      "value": "Palm"
+    }
+  ]
+}

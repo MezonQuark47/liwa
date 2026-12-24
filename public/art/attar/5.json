@@ -1,0 +1,27 @@
+{
+  "name": "Iris Dome",
+  "description": "Perfume bottles in window light. Eight silhouettes, eight scents and three ways to cut the glass, at the hour when carved screens throw their stars on the wall.",
+  "image": "https://mezonquark47.github.io/liwa/art/attar/5-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Bottle",
+      "value": "Dome"
+    },
+    {
+      "trait_type": "Cut",
+      "value": "Faceted"
+    },
+    {
+      "trait_type": "Scent",
+      "value": "Iris"
+    },
+    {
+      "trait_type": "Stopper",
+      "value": "Gold spire"
+    },
+    {
+      "trait_type": "Light",
+      "value": "Palm"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Amber Drop",
+  "description": "Perfume bottles in window light. Eight silhouettes, eight scents and three ways to cut the glass, at the hour when carved screens throw their stars on the wall.",
+  "image": "https://mezonquark47.github.io/liwa/art/attar/18-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Bottle",
+      "value": "Drop"
+    },
+    {
+      "trait_type": "Cut",
+      "value": "Fluted"
+    },
+    {
+      "trait_type": "Scent",
+      "value": "Amber"
+    },
+    {
+      "trait_type": "Stopper",
+      "value": "Onyx"
+    },
+    {
+      "trait_type": "Light",
+      "value": "Lattice"
+    }
+  ]
+}

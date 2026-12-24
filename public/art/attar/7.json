@@ -1,0 +1,27 @@
+{
+  "name": "Saffron Block",
+  "description": "Perfume bottles in window light. Eight silhouettes, eight scents and three ways to cut the glass, at the hour when carved screens throw their stars on the wall.",
+  "image": "https://mezonquark47.github.io/liwa/art/attar/7-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Bottle",
+      "value": "Block"
+    },
+    {
+      "trait_type": "Cut",
+      "value": "Faceted"
+    },
+    {
+      "trait_type": "Scent",
+      "value": "Saffron"
+    },
+    {
+      "trait_type": "Stopper",
+      "value": "Crystal"
+    },
+    {
+      "trait_type": "Light",
+      "value": "Window"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Oud Drop",
+  "description": "Perfume bottles in window light. Eight silhouettes, eight scents and three ways to cut the glass, at the hour when carved screens throw their stars on the wall.",
+  "image": "https://mezonquark47.github.io/liwa/art/attar/3-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Bottle",
+      "value": "Drop"
+    },
+    {
+      "trait_type": "Cut",
+      "value": "Smooth"
+    },
+    {
+      "trait_type": "Scent",
+      "value": "Oud"
+    },
+    {
+      "trait_type": "Stopper",
+      "value": "Crystal"
+    },
+    {
+      "trait_type": "Light",
+      "value": "Window"
+    }
+  ]
+}
