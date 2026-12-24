@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.keys/
+.env*
+art/out/
+__pycache__/
+contracts/out/
+contracts/cache/
+src/chain/local.json
+*.log
