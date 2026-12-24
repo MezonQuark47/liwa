@@ -1,0 +1,26 @@
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["node_modules"]
+solc_version = "0.8.39"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 800
+via_ir = true
+remappings = [
+  "@openzeppelin/=node_modules/@openzeppelin/",
+  "forge-std/=node_modules/forge-std/src/",
+]
+
+[fuzz]
+runs = 512
+
+[invariant]
+runs = 64
+depth = 80
+fail_on_revert = false
+
+[lint]
+# Times here are days and minutes, and every cast is checked right before it.
+exclude_lints = ["block-timestamp", "unsafe-typecast"]
