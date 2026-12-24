@@ -1,0 +1,19 @@
+{
+  "name": "Silver on Sand",
+  "description": "Pearl divers of the Gulf kept the word dana for the finest pearl of a season. Here are twenty-four of them, on silk, on sand, on still water.",
+  "image": "https://mezonquark47.github.io/liwa/art/dana/9-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Lies on",
+      "value": "Sand"
+    },
+    {
+      "trait_type": "Shape",
+      "value": "Round"
+    },
+    {
+      "trait_type": "Colour",
+      "value": "Silver"
+    }
+  ]
+}

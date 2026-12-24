@@ -1,0 +1,19 @@
+{
+  "name": "White Drop on Silk",
+  "description": "Pearl divers of the Gulf kept the word dana for the finest pearl of a season. Here are twenty-four of them, on silk, on sand, on still water.",
+  "image": "https://mezonquark47.github.io/liwa/art/dana/12-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Lies on",
+      "value": "Silk"
+    },
+    {
+      "trait_type": "Shape",
+      "value": "Drop"
+    },
+    {
+      "trait_type": "Colour",
+      "value": "White"
+    }
+  ]
+}
