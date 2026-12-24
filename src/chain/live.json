@@ -1,0 +1,12 @@
+{
+  "market": "0xc84c0a9ba4a10ce7e1c6f87aeb0a2f7ecd4253c9",
+  "studio": "0x84366eb2ed0ffba644547423eb1aee25bb566fb8",
+  "sadu": "0x8aef97825e9b6ed72b0b9ebeda14807fafab44d4",
+  "block": 1607594,
+  "house": [
+    "0x46edfe00471d2e2c9d4fc67c7b517f22a3b007ba",
+    "0x8552943df103447ba30c5aafdc58f87d9be9ad63",
+    "0x0fdd64e109c956e5e0de90c089e1f79724bc3325"
+  ],
+  "fanous": "0xd2b0a0a61352c891ad5453de4b59cad70d30678d"
+}
