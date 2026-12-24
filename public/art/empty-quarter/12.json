@@ -1,0 +1,19 @@
+{
+  "name": "Sphere, Morning",
+  "description": "One thing stands in the sand, at one hour of the day. Twenty-four views of a desert without end, each with something that has no business being there.",
+  "image": "https://mezonquark47.github.io/liwa/art/empty-quarter/12-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Thing",
+      "value": "Sphere"
+    },
+    {
+      "trait_type": "Made of",
+      "value": "Amber glass"
+    },
+    {
+      "trait_type": "Hour",
+      "value": "Morning"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Disc, Morning",
+  "description": "One thing stands in the sand, at one hour of the day. Twenty-four views of a desert without end, each with something that has no business being there.",
+  "image": "https://mezonquark47.github.io/liwa/art/empty-quarter/18-l.webp",
+  "attributes": [
+    {
+      "trait_type": "Thing",
+      "value": "Disc"
+    },
+    {
+      "trait_type": "Made of",
+      "value": "Brass"
+    },
+    {
+      "trait_type": "Hour",
+      "value": "Morning"
+    }
+  ]
+}
