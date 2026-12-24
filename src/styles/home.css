@@ -1,0 +1,56 @@
+.home > section { padding: clamp(60px, 8vw, 130px) var(--gutter) 0; }
+
+/* the wall */
+.wall { position: relative; display: grid; grid-template-columns: repeat(24, 1fr); grid-template-rows: repeat(20, minmax(0, 1fr)); height: 100vh; min-height: 760px; }
+.home > .wall { padding: 96px var(--gutter) 34px; }
+.wall-words { grid-area: 2 / 1 / 13 / 12; display: grid; align-content: start; justify-items: start; gap: 20px; }
+.wall-words h1 { font-size: clamp(3.8rem, 8.4vw, 9.6rem); line-height: 0.93; }
+.wall-words p { max-width: 24em; margin-top: 0.8rem; font-size: 1.16rem; text-wrap: pretty; }
+.hanging { position: relative; align-self: start; }
+.hanging .art { aspect-ratio: 1; }
+.plaque { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding-top: 12px; font-size: 0.94rem; white-space: nowrap; }
+.plaque b { font-weight: 600; }
+.plaque .countdown { margin-left: 0.4em; color: var(--soft); font-weight: 500; }
+.hanging.at-0 { grid-column: 13 / 20; grid-row: 1 / 16; }
+.hanging.at-1 { grid-column: 21 / 25; grid-row: 2 / 9; }
+.hanging.at-2 { grid-column: 21 / 25; grid-row: 12 / 19; }
+.hanging.at-3 { grid-column: 9 / 12; grid-row: 13 / 20; }
+.dial { grid-area: 15 / 1 / 21 / 8; align-self: end; display: grid; gap: 6px; }
+.dial p b { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 0.2em; }
+.dial p span { display: block; color: var(--soft); font-size: 0.94rem; }
+.dial p .text-button { margin-left: 0.8em; color: var(--mark); }
+.dial svg { width: 260px; cursor: grab; touch-action: none; border-radius: 8px; }
+.dial svg:active { cursor: grabbing; }
+.dial svg:focus-visible { outline: none; }
+.dial svg:focus-visible circle { stroke: var(--text); stroke-width: 2.5px; }
+.dial path { fill: none; stroke: var(--text); }
+.dial .ground { opacity: 0.25; }
+.dial .way { stroke-width: 1.5; opacity: 0.55; }
+.dial circle { fill: var(--mark); transition: r 250ms; }
+.dial svg:hover circle { r: 11px; }
+
+/* below the wall */
+.home .grid { grid-template-columns: repeat(5, 1fr); }
+.closing-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gap); }
+.lot-words { display: grid; gap: 4px; padding-top: 14px; }
+.lot-words h3 { font-size: 1.5rem; margin-bottom: 4px; }
+.lot-words p { display: flex; justify-content: space-between; }
+.lot-words p > span:first-child { color: var(--soft); }
+.sets-section { display: grid; gap: clamp(70px, 9vw, 150px); }
+.set { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px clamp(26px, 4vw, 80px); }
+.set:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.set:nth-child(even) .set-cover { order: 2; }
+.set-cover { overflow: hidden; border-radius: var(--art-radius); aspect-ratio: 16 / 11; }
+.set-cover img { width: 100%; height: 100%; object-fit: cover; transition: scale 1.4s var(--ease); }
+.set-cover:hover img { scale: 1.035; }
+.set-words { align-self: end; display: grid; gap: 16px; }
+.set-words h2 { font-size: clamp(3rem, 6.4vw, 6.8rem); }
+.set-words p { max-width: 30em; font-size: 1.12rem; text-wrap: pretty; }
+.set-facts { color: var(--soft); }
+.set-pieces { grid-column: 1 / -1; order: 3; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); }
+.invite { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 60px; align-items: center; }
+.invite > div { display: grid; justify-items: start; gap: 20px; }
+.invite h2 { font-size: clamp(2.8rem, 5.4vw, 5.8rem); }
+.invite p { max-width: 26em; font-size: 1.12rem; }
+.invite .loom { width: min(100%, 520px); }
+.invite.studio { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
