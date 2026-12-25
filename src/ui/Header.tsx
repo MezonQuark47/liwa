@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import { useWallet } from "../chain/wallet.ts";
 import { useCart } from "../market/cart.ts";
-import { Icon, Swatch } from "./bits.tsx";
+import { Icon } from "./bits.tsx";
+import { Bell } from "./NewsSheet.tsx";
 import { panel } from "./panels.ts";
+import { Face } from "./people.tsx";
 import { Link, usePlace } from "./router.tsx";
 import { coins, short } from "./words.ts";
 
 const PLACES = [
   ["/explore", "Explore"],
+  ["/collections", "Collections"],
+  ["/editions", "Editions"],
   ["/activity", "Activity"],
   ["/weave", "Weave"],
   ["/create", "Create"],
@@ -49,11 +53,12 @@ export function Header() {
         ))}
       </nav>
       <div className="header-end">
-        <button type="button" className="find" onClick={() => panel.set("search")}>
+        <button type="button" className="find" aria-label="Search" onClick={() => panel.set("search")}>
           <Icon name="search" />
           <span>Search</span>
           <kbd>Ctrl K</kbd>
         </button>
+        {address && <Bell me={address} />}
         <button type="button" className="round" aria-label={`Cart, ${cart.length} pieces`} onClick={() => panel.set("cart")}>
           <Icon name="basket" />
           {cart.length > 0 && <b key={cart.length} className="count">{cart.length}</b>}
@@ -62,7 +67,7 @@ export function Header() {
           {address ? (
             <>
               <span>{balance === undefined ? short(address) : <>{coins(balance)} <i>ADI</i></>}</span>
-              <Swatch address={address} size={26} />
+              <Face address={address} size={26} />
             </>
           ) : (
             "Connect wallet"
