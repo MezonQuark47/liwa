@@ -3,11 +3,11 @@ import type { Piece } from "../market/state.ts";
 
 const STEP = 40;
 
-/** Cards that slide to their new places when the filter or the order changes, a page of them at a time. */
-export function Grid({ pieces, density = "medium", children }: { pieces: Piece[]; density?: string; children: (piece: Piece, i: number) => ReactNode }) {
+/** Shows a long list a page at a time. The mark goes behind the last item and asks for more when it comes near. */
+export function useMore(length: number): [shown: number, mark: ReactNode] {
   const [shown, setShown] = useState(STEP);
   const end = useRef<HTMLDivElement>(null);
-  const more = pieces.length > shown;
+  const more = length > shown;
 
   useEffect(() => {
     if (!more || !end.current) return;
@@ -16,6 +16,12 @@ export function Grid({ pieces, density = "medium", children }: { pieces: Piece[]
     return () => watcher.disconnect();
   }, [more, shown]);
 
+  return [shown, more && <div ref={end} />];
+}
+
+/** Cards that slide to their new places when the filter or the order changes. */
+export function Grid({ pieces, density = "medium", children }: { pieces: Piece[]; density?: string; children: (piece: Piece, i: number) => ReactNode }) {
+  const [shown, mark] = useMore(pieces.length);
   return (
     <>
       <div className={`grid ${density}`}>
@@ -25,7 +31,7 @@ export function Grid({ pieces, density = "medium", children }: { pieces: Piece[]
           </ViewTransition>
         ))}
       </div>
-      {more && <div ref={end} />}
+      {mark}
     </>
   );
 }

@@ -1,11 +1,13 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { explorer } from "../chain/config.ts";
 import { useWallet } from "../chain/wallet.ts";
-import { useCard } from "../market/cards.ts";
+import { faceOf, useCard } from "../market/cards.ts";
 import { pathOf, piecePath } from "../market/paths.ts";
 import type { Happening, HappeningKind, Piece, State } from "../market/state.ts";
 import { bundle } from "../market/view.ts";
-import { Art, Button, Price, Swatch, useNow, Who } from "./bits.tsx";
+import { Art, Button, Price, Swatch, useNow } from "./bits.tsx";
+import { aimOf } from "./Offers.tsx";
+import { Who } from "./people.tsx";
 import { Link } from "./router.tsx";
 import { ago, coins, many, when } from "./words.ts";
 
@@ -28,7 +30,8 @@ const KINDS: Record<HappeningKind, string> = {
 function name(h: Happening): string {
   if (h.kind === "sale" && h.how === "offer") return "Offer accepted";
   if (h.kind === "sale" && h.how === "auction") return "Won at auction";
-  if (h.kind === "offer" && !h.id) return "Collection offer";
+  if (h.kind === "offer" && !h.id) return h.marks ? "Trait offer" : "Collection offer";
+  if (h.kind === "mint" && h.count) return h.count === 1 ? "Copy taken" : `${h.count} copies taken`;
   return KINDS[h.kind];
 }
 
@@ -75,12 +78,13 @@ function Sum({ same }: { same: Happening[] }) {
 function Thing({ state, h }: { state: State; h: Happening }) {
   const collection = state.collections.get(h.collection)!;
   const piece = h.id === undefined ? undefined : collection.pieces.get(h.id);
-  if (piece) return <One state={state} piece={piece} set={collection.name} />;
-  const first = collection.pieces.values().next().value;
+  if (piece) return <One state={state} piece={piece} set={collection.edition ? "Edition" : collection.name} />;
+  const face = faceOf(collection);
+  const what = h.kind !== "create" ? aimOf(state, { collection: h.collection, any: true, marks: h.marks, left: h.count ?? 1 }) : collection.edition ? "New edition" : "New collection";
   return (
     <Link to={pathOf(collection)} className="thing">
-      {first ? <Thumb state={state} piece={first} /> : <Swatch address={collection.address} size={60} />}
-      <span><b>{collection.name || "Collection"}</b><small>{h.kind === "create" ? "New collection" : "Any piece"}</small></span>
+      {face ? <Thumb state={state} piece={face} /> : <Swatch address={collection.address} size={60} />}
+      <span><b>{collection.name || "Collection"}</b><small>{what}</small></span>
     </Link>
   );
 }
