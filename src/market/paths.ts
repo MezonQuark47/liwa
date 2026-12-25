@@ -8,6 +8,7 @@ const ART = `${HOME}art/`;
 export function slugOf(collection: Collection): string {
   if (collection.kind === "sadu") return "sadu";
   if (collection.address === deployment.fanous) return "fanous";
+  if (deployment.editions?.includes(collection.address)) return collection.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   if (deployment.house.includes(collection.address) && collection.folder.startsWith(ART)) return collection.folder.slice(ART.length, -1);
   return collection.address;
 }

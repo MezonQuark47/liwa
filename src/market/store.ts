@@ -1,24 +1,26 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Address, Log } from "viem";
+import { collectionAbi } from "../chain/abi.ts";
 import { recall, remember } from "../chain/cache.ts";
-import { client, deployment, isLocal } from "../chain/config.ts";
+import { client, deployment, era, isLocal, lower } from "../chain/config.ts";
 import { type Fact, readMarket, toFacts } from "./facts.ts";
 import { State } from "./state.ts";
+import { tidyName } from "./tidy.ts";
 
 export type Phase = "loading" | "ready" | "offline";
 
-interface Snapshot {
-  market: Address;
+export interface Snapshot {
+  era: string;
   block: number;
   facts: Fact[];
 }
 
 const POLL = 4_000;
-const CACHE = `facts/${deployment.market}`;
+const CACHE = `facts/${era}`;
 
 let facts: Fact[] = [];
 let seen = new Set<string>();
-let state = new State(deployment.market, deployment.sadu);
+let state = new State(deployment);
 let phase: Phase = "loading";
 let block = deployment.block - 1;
 let version = 0;
@@ -45,16 +47,63 @@ function take(more: Fact[]): boolean {
   } else {
     // Something older arrived late, which happens right after our own transaction. Start over in the right order.
     facts = [...facts, ...fresh].sort(inOrder);
-    state = new State(deployment.market, deployment.sadu);
+    state = new State(deployment);
     state.add(facts);
+    for (const { collection, id, owner, since } of visitors.values()) if (!state.piece(collection, id)) state.welcome(collection, id, owner, since);
   }
+  greet();
   return true;
 }
 
-const opened = () => [...state.collections.values()].filter((c) => c.kind === "studio").map((c) => c.address);
+interface Visitor {
+  collection: Address;
+  id: string;
+  owner: Address;
+  since: number;
+}
+
+const visitors = new Map<string, Visitor>();
+const names = new Map<Address, { name: string; symbol: string } | undefined>();
+
+/** Collections from elsewhere come without a name in our events, so their contracts are asked. */
+function greet() {
+  for (const collection of state.collections.values()) {
+    if (collection.kind !== "outside" || collection.name) continue;
+    const { address } = collection;
+    if (names.has(address)) {
+      Object.assign(collection, names.get(address));
+      continue;
+    }
+    names.set(address, undefined);
+    const read = (functionName: "name" | "symbol") => client.readContract({ address, abi: collectionAbi, functionName }).then(tidyName, () => "");
+    void Promise.all([read("name"), read("symbol")]).then(([name, symbol]) => {
+      names.set(address, { name, symbol });
+      greet();
+      tell();
+    });
+  }
+}
+
+/** Looks up a piece of any contract, so that it can be shown and sold here. Answers false when there is no such piece. */
+export async function visit(collection: Address, id: string): Promise<boolean> {
+  try {
+    const owner = lower(await client.readContract({ address: collection, abi: collectionAbi, functionName: "ownerOf", args: [BigInt(id)] }));
+    const visitor = { collection, id, owner, since: Math.floor(Date.now() / 1000) };
+    visitors.set(`${collection}/${id}`, visitor);
+    if (!state.piece(collection, id)) state.welcome(collection, id, owner, visitor.since);
+    greet();
+    tell();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const opened = () => [...state.collections.values()].filter((c) => c.kind === "studio" || c.kind === "edition").map((c) => c.address);
+const strays = () => [...state.collections.values()].filter((c) => c.kind === "outside").flatMap((c) => [...c.pieces.values()]);
 
 function restore(snapshot: Snapshot | undefined) {
-  if (!snapshot || snapshot.market !== deployment.market || snapshot.block <= block) return;
+  if (!snapshot || snapshot.era !== era || snapshot.block <= block) return;
   take(snapshot.facts);
   block = snapshot.block;
 }
@@ -67,18 +116,18 @@ async function catchUp() {
     return;
   }
   if (tip === block) return;
-  const changed = take(await readMarket(block + 1, tip, opened()));
+  const changed = take(await readMarket(block + 1, tip, opened(), strays()));
   block = tip;
   if (changed) {
     tell();
-    void remember(CACHE, { market: deployment.market, block, facts } satisfies Snapshot);
+    void remember(CACHE, { era, block, facts } satisfies Snapshot);
   }
 }
 
 function reset() {
   facts = [];
   seen = new Set();
-  state = new State(deployment.market, deployment.sadu);
+  state = new State(deployment);
   block = deployment.block - 1;
 }
 

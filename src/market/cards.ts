@@ -9,6 +9,7 @@ import { client, deployment, isLocal } from "../chain/config.ts";
 import { HOME } from "../site.ts";
 import { clothFrom } from "./sadu.ts";
 import type { Collection, Piece, State } from "./state.ts";
+import { tidyWork } from "./tidy.ts";
 
 export interface Trait {
   name: string;
@@ -38,6 +39,10 @@ interface Stored {
   small?: Blob;
 }
 
+/** All copies of an edition show one picture, which is read only once. */
+const shelfOf = (piece: Piece) => piece.work?.shared ?? piece.key;
+const numbered = (card: Card, piece: Piece): Card => (piece.work?.shared && piece.id ? { ...card, name: `${card.name} #${piece.id}` } : card);
+
 const loaded = new Map<string, Card>();
 const listeners = new Map<string, Set<() => void>>();
 
@@ -50,8 +55,8 @@ const known = new Map<string, Card>();
 
 /** Everything that can be said without asking the chain. */
 export function quickCard(state: State, piece: Piece): Card {
-  const done = loaded.get(piece.key) ?? known.get(piece.key);
-  if (done) return done;
+  const done = loaded.get(shelfOf(piece)) ?? known.get(piece.key);
+  if (done) return numbered(done, piece);
   const collection = state.collections.get(piece.collection);
   const set = houseSet(collection);
   const entry = set?.pieces[Number(piece.id) - 1];
@@ -74,13 +79,13 @@ export function quickCard(state: State, piece: Piece): Card {
   if (piece.work) {
     const { name, about, image, traits, file } = piece.work;
     const link = file.length === 0 ? safeLink(image) : undefined;
-    return { name: name || `#${piece.id}`, about, traits, small: link, medium: link, large: link };
+    return numbered({ name: name || `#${piece.id}`, about, traits, small: link, medium: link, large: link }, piece);
   }
   return { name: `${collection?.name || "Piece"} #${piece.id}`, about: "", traits: [] };
 }
 
 export function useCard(state: State, piece: Piece): Card {
-  const key = piece.key;
+  const key = shelfOf(piece);
   useSyncExternalStore((listener) => {
     const set = listeners.get(key) ?? new Set();
     listeners.set(key, set.add(listener));
@@ -94,12 +99,26 @@ export function useCard(state: State, piece: Piece): Card {
   return card;
 }
 
+/** What stands for a collection that has no cover: the picture of an edition, or else its first piece. */
+export function faceOf({ address, edition, artist, since, pieces }: Collection): Piece | undefined {
+  if (!edition) return pieces.values().next().value;
+  return { key: address, collection: address, id: "", owner: artist!, minted: since, moved: since, sales: [], work: edition.work };
+}
+
 const asked = new Set<string>();
-const shelfKey = (piece: Piece) => `card/${deployment.market}/${piece.key}`;
+const shelfKey = (piece: Piece) => `card/${deployment.market}/${shelfOf(piece)}`;
+
+/** Asks the contract once more, for pieces whose text or picture can change. */
+export async function readAgain(piece: Piece) {
+  await remember(shelfKey(piece), undefined);
+  asked.delete(shelfOf(piece));
+  await ask(piece);
+}
 
 async function ask(piece: Piece) {
-  if (asked.has(piece.key)) return;
-  asked.add(piece.key);
+  const key = shelfOf(piece);
+  if (asked.has(key)) return;
+  asked.add(key);
   try {
     // The local chain starts over with other pieces under the same numbers.
     const stored = isLocal ? undefined : await recall<Stored>(shelfKey(piece));
@@ -108,8 +127,8 @@ async function ask(piece: Piece) {
     if (!stored) void remember(shelfKey(piece), card);
   } catch (error) {
     // When it was the network that did not answer, the next look at the piece asks again.
-    if (error instanceof BaseError && error.walk((e) => e instanceof HttpRequestError || e instanceof TimeoutError)) asked.delete(piece.key);
-    else settle(piece.key, { name: `#${piece.id}`, about: "", traits: [], broken: true });
+    if (error instanceof BaseError && error.walk((e) => e instanceof HttpRequestError || e instanceof TimeoutError)) asked.delete(key);
+    else if (!loaded.has(key)) settle(key, { name: `#${piece.id}`, about: "", traits: [], broken: true });
   }
 }
 
@@ -120,7 +139,7 @@ function show(piece: Piece, stored: Stored) {
   const large = stored.file ? URL.createObjectURL(stored.file) : stored.link;
   const small = stored.small ? URL.createObjectURL(stored.small) : large;
   const color = piece.seed && clothFrom(piece.seed).color;
-  settle(piece.key, { name: stored.name, about: stored.about, traits: stored.traits, small, medium: large, large, color, broken: !large });
+  settle(shelfOf(piece), { name: stored.name, about: stored.about, traits: stored.traits, small, medium: large, large, color, broken: !large });
 }
 
 function settle(key: string, card: Card) {
@@ -141,7 +160,7 @@ async function fromUri(uri: string, piece: Piece): Promise<Stored> {
   const traits = Array.isArray(json.attributes)
     ? json.attributes.filter((t: { value?: unknown }) => t?.value !== undefined).map((t: { trait_type?: string; value: unknown }) => ({ name: String(t.trait_type ?? "Trait"), value: String(t.value) }))
     : [];
-  const about = { name: String(json.name || `#${piece.id}`), about: String(json.description ?? ""), traits };
+  const about = tidyWork({ name: String(json.name || `#${piece.id}`), about: String(json.description ?? ""), traits });
   const image = String(json.image ?? json.image_url ?? "");
   if (!image.startsWith("data:image/")) return { ...about, link: safeLink(image) };
   const file = await (await fetch(image)).blob();
@@ -187,4 +206,5 @@ export function bannerOf(collection: Collection): string | undefined {
   return set ? `${import.meta.env.BASE_URL}art/${set.folder}/${set.banner}-l.webp` : safeLink(collection.cover);
 }
 
-export const isHouse = (address: Address) => deployment.house.includes(address) || address === deployment.sadu || address === deployment.fanous;
+export const isHouse = (address: Address) =>
+  deployment.house.includes(address) || address === deployment.sadu || address === deployment.fanous || (deployment.editions?.includes(address) ?? false);
