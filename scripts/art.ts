@@ -50,5 +50,7 @@ for (const set of sets) {
 }
 writeFileSync(file, JSON.stringify(looks, null, 1) + "\n");
 
-// The lantern has to fit into three contracts.
-if (!wanted || wanted === "fanous") await sharp(join(root, "art/out/fanous.png")).resize(1400).webp({ quality: 78, effort: 6 }).toFile(join(root, "art/fanous.webp"));
+// These two are kept on the chain. The lantern has to fit into three contracts, the coffee pot into two.
+for (const { name, width, quality } of [{ name: "fanous", width: 1400, quality: 78 }, { name: "dallah", width: 1200, quality: 64 }]) {
+  if (!wanted || wanted === name) await sharp(join(root, `art/out/${name}.png`)).resize(width).webp({ quality, effort: 6 }).toFile(join(root, `art/${name}.webp`));
+}
