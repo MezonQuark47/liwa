@@ -1,9 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "./bits.tsx";
 
+/** What a list needs, with a little air beside it. */
+const LIST = 240;
+
 /** A small list that opens under its button. */
-export function Menu<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, ReactNode])[]; value: T; onChange: (value: T) => void }) {
+export function Menu<T extends string>({ label, options, value, onChange, className = "" }: { label: string; options: readonly (readonly [T, ReactNode])[]; value: T; onChange: (value: T) => void; className?: string }) {
   const [open, setOpen] = useState(false);
+  const [tight, setTight] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,9 +29,15 @@ export function Menu<T extends string>({ label, options, value, onChange }: { la
     };
   }, [open]);
 
+  const toggle = () => {
+    // Close to the edge of the window the list opens to the other side.
+    setTight(box.current!.getBoundingClientRect().left + LIST > document.documentElement.clientWidth);
+    setOpen(!open);
+  };
+
   return (
-    <div ref={box} className={`menu ${open ? "open" : ""}`}>
-      <button type="button" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>
+    <div ref={box} className={`menu ${open ? "open" : ""} ${tight ? "tight" : ""} ${className}`}>
+      <button type="button" aria-expanded={open} aria-label={label} onClick={toggle}>
         {options.find(([key]) => key === value)?.[1]} <Icon name="down" />
       </button>
       <ul inert={!open}>
@@ -42,11 +52,11 @@ export function Menu<T extends string>({ label, options, value, onChange }: { la
 }
 
 const DENSITIES = [["large", 2], ["medium", 3], ["small", 4]] as const;
-export type Density = (typeof DENSITIES)[number][0];
+export type Density = (typeof DENSITIES)[number][0] | "rows";
 
 export function DensityPicker({ value, onChange }: { value: Density; onChange: (value: Density) => void }) {
   return (
-    <div className="densities" role="group" aria-label="Size of the pictures">
+    <div className="densities" role="group" aria-label="How to show the pieces">
       {DENSITIES.map(([key, n]) => (
         <button key={key} type="button" aria-label={key} aria-pressed={key === value} onClick={() => onChange(key)}>
           <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden>
@@ -57,6 +67,7 @@ export function DensityPicker({ value, onChange }: { value: Density; onChange: (
           </svg>
         </button>
       ))}
+      <button type="button" aria-label="as a list" aria-pressed={value === "rows"} onClick={() => onChange("rows")}><Icon name="rows" /></button>
     </div>
   );
 }
