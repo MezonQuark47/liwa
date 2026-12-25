@@ -1,31 +1,41 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { isAddress } from "viem";
-import { coverOf, quickCard, useCard } from "../market/cards.ts";
+import { type Address, isAddress } from "viem";
+import { lower } from "../chain/config.ts";
+import { Cover } from "../pages/Collections.tsx";
+import { quickCard, useCard } from "../market/cards.ts";
 import { pathOf, piecePath } from "../market/paths.ts";
+import { personPath } from "../market/people.ts";
 import { type Collection, leastBid, liveListing, type Piece, type State } from "../market/state.ts";
 import { useMarket } from "../market/store.ts";
-import { allPieces } from "../market/view.ts";
-import { Art, Price, Swatch, useNow } from "./bits.tsx";
+import { onShow, piecesOnShow } from "../market/view.ts";
+import { Art, Price, useNow } from "./bits.tsx";
 import { panel } from "./panels.ts";
+import { Face, nameOf } from "./people.tsx";
 import { Link, usePlace } from "./router.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { many, short } from "./words.ts";
 
-type Hit = { to: string; key: string } & ({ piece: Piece } | { collection: Collection } | { address: string });
+type Hit = { to: string; key: string } & ({ piece: Piece } | { collection: Collection } | { address: Address });
 
 function find(state: State, words: string): Hit[] {
   const wanted = words.toLowerCase().split(/\s+/).filter(Boolean);
-  if (isAddress(words, { strict: false })) return [{ to: `/u/${words.toLowerCase()}`, key: words, address: words.toLowerCase() }];
+  const person = (address: Address): Hit => ({ to: personPath(state, address), key: address, address });
+  if (isAddress(words, { strict: false })) {
+    const collection = state.collections.get(lower(words));
+    return collection ? [{ to: pathOf(collection), key: collection.address, collection }] : [person(lower(words))];
+  }
   const fits = (text: string) => wanted.every((w) => text.includes(w));
-  const collections = [...state.collections.values()].filter((c) => fits(c.name.toLowerCase())).slice(0, 4);
+  const collections = onShow(state).filter((c) => fits(c.name.toLowerCase())).slice(0, 4);
   const pieces: Piece[] = [];
-  for (const piece of allPieces(state)) {
+  for (const piece of piecesOnShow(state)) {
     const card = quickCard(state, piece);
     if (fits([card.name, state.collections.get(piece.collection)?.name, ...card.traits.map((t) => t.value)].join(" ").toLowerCase())) pieces.push(piece);
     if (pieces.length === 24) break;
   }
+  const people = wanted.length === 0 ? [] : [...state.people].filter(([, { name }]) => name && fits(name.toLowerCase())).slice(0, 4);
   return [
     ...collections.map((collection) => ({ to: pathOf(collection), key: collection.address, collection })),
+    ...people.map(([address]) => person(address)),
     ...pieces.map((piece) => ({ to: piecePath(state, piece), key: piece.key, piece })),
   ];
 }
@@ -70,7 +80,7 @@ function Search() {
   return (
     <>
       <input
-        autoFocus value={words} placeholder="Pearl, sunset, rose, or an address" aria-label="Search" spellCheck={false}
+        autoFocus value={words} placeholder="Pearl, sunset, rose, or somebody's name" aria-label="Search" spellCheck={false}
         onChange={(event) => { setWords(event.target.value); setAt(0); }} onKeyDown={press}
       />
       {hits.length > 0 ? (
@@ -80,7 +90,7 @@ function Search() {
               <Link to={hit.to}>
                 {"piece" in hit ? <PieceHit state={state} piece={hit.piece} />
                   : "collection" in hit ? <CollectionHit state={state} collection={hit.collection} />
-                  : <><Swatch address={hit.address} size={44} /><strong>{short(hit.address)}</strong></>}
+                  : <><Face address={hit.address} size={48} /><strong>{nameOf(state, hit.address)}</strong><span className="quiet">Person, {short(hit.address)}</span></>}
               </Link>
             </li>
           ))}
@@ -107,14 +117,12 @@ function PieceHit({ state, piece }: { state: State; piece: Piece }) {
 }
 
 function CollectionHit({ state, collection }: { state: State; collection: Collection }) {
-  const first = collection.pieces.values().next().value;
-  const card = first && quickCard(state, first);
-  const cover = coverOf(collection) ?? card?.small;
+  const { edition, pieces } = collection;
   return (
     <>
-      {cover ? <Art card={{ name: "", about: "", traits: [], small: cover, color: card?.color }} /> : <Swatch address={collection.address} size={44} />}
+      <Cover state={state} collection={collection} size={48} />
       <strong>{collection.name || short(collection.address)}</strong>
-      <span className="quiet">Collection, {many(collection.pieces.size, "piece")}</span>
+      <span className="quiet">{edition ? `Edition, ${many(pieces.size, "copy", "copies")}` : `Collection, ${many(pieces.size, "piece")}`}</span>
     </>
   );
 }
