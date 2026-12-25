@@ -3,8 +3,8 @@ import { quickCard } from "../market/cards.ts";
 import { piecePath } from "../market/paths.ts";
 import { liveListing, type Piece, type State } from "../market/state.ts";
 import { useMarket } from "../market/store.ts";
-import { allPieces, openAuctions, sortPieces, spread } from "../market/view.ts";
-import { Closing, Fresh, front, type HomeProps, LoomInvite, Sets, StudioInvite } from "./sections.tsx";
+import { openAuctions, piecesOnShow, sortPieces, spread } from "../market/view.ts";
+import { Closing, Fresh, front, type HomeProps, LoomInvite, OpenEdition, Sets, StudioInvite } from "./sections.tsx";
 import { Waiting } from "./Waiting.tsx";
 import { Art, Countdown, Price, useNow } from "../ui/bits.tsx";
 import { Flying, takeOff } from "../ui/flight.tsx";
@@ -25,6 +25,7 @@ export function Home() {
       <Wall {...props} />
       <Sets {...props} />
       <Closing {...props} />
+      <OpenEdition {...props} />
       <Fresh {...props} />
       <LoomInvite {...props} />
       <StudioInvite {...props} />
@@ -36,7 +37,7 @@ export function Home() {
 function Wall({ state, now }: HomeProps) {
   const { version } = useMarket();
   const pieces = useMemo(() => {
-    const sale = [...openAuctions(state, now).map((r) => r.piece), ...sortPieces(state, allPieces(state).filter((p) => liveListing(state, p, now)), "dear", now)];
+    const sale = [...openAuctions(state, now).map((r) => r.piece), ...sortPieces(state, piecesOnShow(state).filter((p) => liveListing(state, p, now)), "dear", now)];
     return spread(front(state, sale).filter((p) => quickCard(state, p).tiny)).slice(0, 4);
   }, [state, version]);
 

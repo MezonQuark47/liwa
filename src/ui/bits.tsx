@@ -1,7 +1,7 @@
 import { type ButtonHTMLAttributes, memo, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Card } from "../market/cards.ts";
-import { Link } from "./router.tsx";
-import { coins, left, short } from "./words.ts";
+import { like, useLiked } from "../market/liked.ts";
+import { coins, left } from "./words.ts";
 
 function clock(every: number) {
   const listeners = new Set<() => void>();
@@ -83,13 +83,31 @@ export const Swatch = memo(({ address, size = 24 }: { address: string; size?: nu
   );
 });
 
-export function Who({ address, me, size }: { address: string; me?: string; size?: number }) {
-  return (
-    <Link to={`/u/${address}`} className="who">
-      <Swatch address={address} size={size ?? 20} />
-      {address === me ? "You" : short(address)}
-    </Link>
-  );
+/** Keeps a piece or a collection among those somebody wants to find again. */
+export function Like({ id, what }: { id: string; what: string }) {
+  const on = useLiked().has(id);
+  const says = on ? `Forget ${what}` : `Remember ${what}`;
+  return <button type="button" className={`like ${on ? "on" : ""}`} aria-pressed={on} aria-label={says} title={says} onClick={() => like(id)}><Icon name="heart" /></button>;
+}
+
+/** Copies something and says so for a moment. */
+export function Copy({ text, children, className = "text-button" }: { text: string; children: ReactNode; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => void navigator.clipboard.writeText(text).then(() => {
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1_500);
+  });
+  return <button type="button" className={className} onClick={copy}>{copied ? <><Icon name="check" /> Copied</> : children}</button>;
+}
+
+export function Rank({ place, of }: { place: number; of: number }) {
+  return <span className="rank" title={place === 1 ? `The rarest of ${of}` : `Number ${place} of ${of} by rarity`}><Icon name="star" />{place}</span>;
+}
+
+export function Change({ value }: { value?: number }) {
+  if (value === undefined || Math.abs(value) < 0.0005) return <span className="change quiet">{value === undefined ? "" : "0%"}</span>;
+  const percent = Math.abs(value * 100);
+  return <span className={`change ${value > 0 ? "up" : "fallen"}`}>{value > 0 ? "+" : "−"}{percent >= 10 ? Math.round(percent) : percent.toFixed(1)}%</span>;
 }
 
 const shown = new Set<string>();
@@ -168,4 +186,12 @@ const ICONS = {
   copy: "M9 9h10v10H9zM5 15V5h10",
   expand: "M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6",
   send: "M4 12L20 5l-5 15-3.500-6.500z",
+  heart: "M12 20s-8-4.700-8-10.500a4.400 4.400 0 0 1 8-2.600 4.400 4.400 0 0 1 8 2.600C20 15.300 12 20 12 20z",
+  bell: "M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.500H5zM10 20.800h4",
+  link: "M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1",
+  again: "M19.300 9A7.700 7.700 0 1 0 19.700 13.500M19.800 4.500V9h-4.500",
+  rows: "M4 6.500h16M4 12h16M4 17.500h16",
+  minus: "M5 12h14",
+  star: "M12 3l2.600 2.700h3.700v3.700L21 12l-2.700 2.600v3.700h-3.700L12 21l-2.600-2.700H5.700v-3.700L3 12l2.700-2.600V5.700h3.700z",
+  pen: "M5 19l1-4L16.500 4.500l3 3L9 18z",
 } as const;

@@ -37,6 +37,8 @@ export function Router({ children }: { children: ReactNode }) {
       go(to: string, { replace = false, quiet = false } = {}) {
         spots.set(place.visit, window.scrollY);
         const visit = quiet ? place.visit : Math.random().toString(36).slice(2);
+        // Another view of the same page, such as the offers for a trait, opens where the reader already is.
+        if (to.startsWith(`${place.path}?`)) spots.set(visit, window.scrollY);
         history[replace ? "replaceState" : "pushState"]({ visit }, "", BASE + to);
         startTransition(() => {
           // A filter changes the address without being a journey: the cards move, the page stays.
@@ -63,13 +65,13 @@ export function Router({ children }: { children: ReactNode }) {
 }
 
 /** The part of the address after the question mark, where filters are kept so that they can be shared and found again. */
-export function useQuery(): [URLSearchParams, (next: Record<string, string | undefined>) => void] {
+export function useQuery(): [URLSearchParams, (next: Record<string, string | string[] | undefined>) => void] {
   const { place, go } = usePlace();
   return [place.query, (next) => {
     const query = new URLSearchParams(place.query);
     for (const [key, value] of Object.entries(next)) {
-      if (value === undefined) query.delete(key);
-      else query.set(key, value);
+      query.delete(key);
+      for (const one of value === undefined ? [] : [value].flat()) query.append(key, one);
     }
     go(place.path + (query.size > 0 ? `?${query}` : ""), { replace: true, quiet: true });
   }];

@@ -5,6 +5,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "../src/site.ts";
+import { DALLAH, HOUSE } from "./house.ts";
 
 const out = join(import.meta.dirname, "../dist");
 const page = readFileSync(join(out, "index.html"), "utf8");
@@ -26,12 +27,17 @@ function write(path: string, title: string, about: string, image: string) {
 
 const cover = "preview.jpg";
 write("explore", "For sale, Liwa", "Everything that is for sale on Liwa right now.", cover);
+write("collections", "Collections, Liwa", "Every collection on Liwa, with its cheapest price and what was traded.", cover);
+write("editions", "Editions, Liwa", "One picture, many numbered copies, sold for a while or until the last one is gone.", cover);
 write("activity", "Activity, Liwa", "Every sale, bid and offer, straight from ADI Chain.", cover);
 write("create", "Create, Liwa", "Put a picture on ADI Chain itself, not a link to it.", cover);
 write("weave", "Weave a Sadu, Liwa", "A contract that weaves in the manner of the Bedouin. One thousand cloths, free to take.", cover);
 write("c/sadu", "Sadu, Liwa", "One thousand cloths, drawn thread by thread by the contract itself.", cover);
-// The site reads the lantern from the chain. The file is only for these previews.
+// The site reads these two pictures from the chain. The files are only for the previews.
 copyFileSync(join(import.meta.dirname, "../art/fanous.webp"), join(out, "art/fanous.webp"));
+copyFileSync(DALLAH.file, join(out, "art/dallah.webp"));
+write("c/dallah", `${DALLAH.work.name}, Liwa`, DALLAH.work.about, "art/dallah.webp");
+write("u/liwa", HOUSE.name, HOUSE.about, "art/empty-quarter/20-l.webp");
 write("c/fanous", "Fanous, Liwa", "Lanterns of pierced brass, kept whole on the chain.", "art/fanous.webp");
 write("c/fanous/1", "Star Lantern, Fanous", "Brass with eight-pointed stars cut out of it, lit from within.", "art/fanous.webp");
 for (const set of sets) {

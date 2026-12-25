@@ -3,12 +3,13 @@ import { deployment, FAUCET } from "../chain/config.ts";
 import { coverOf, isHouse, useCard } from "../market/cards.ts";
 import { pathOf, piecePath } from "../market/paths.ts";
 import { type Collection, liveListing, type Piece, type State } from "../market/state.ts";
-import { allPieces, openAuctions, type Running, sortPieces, summarize } from "../market/view.ts";
+import { onShow, openAuctions, piecesOnShow, type Running, sortPieces, summarize } from "../market/view.ts";
 import { Art, Countdown, Price } from "../ui/bits.tsx";
 import { Flying, takeOff } from "../ui/flight.tsx";
 import { PieceCard } from "../ui/PieceCard.tsx";
 import { Link } from "../ui/router.tsx";
-import { many } from "../ui/words.ts";
+import { many, sizeOf } from "../ui/words.ts";
+import { Feature, sortEditions } from "./Editions.tsx";
 import { Loom } from "./Weave.tsx";
 
 export interface HomeProps {
@@ -51,8 +52,8 @@ function Lot({ state, piece, auction }: { state: State } & Running) {
 }
 
 export function Sets({ state, now }: HomeProps) {
-  const sets = [...state.collections.values()]
-    .filter((c) => c.pieces.size > 0 && c.name && trusted(c) && c.address !== deployment.sadu && c.address !== deployment.fanous)
+  const sets = onShow(state)
+    .filter((c) => c.pieces.size > 0 && c.name && !c.edition && trusted(c) && c.address !== deployment.sadu && c.address !== deployment.fanous)
     .sort((a, b) => Number(isHouse(b.address)) - Number(isHouse(a.address)) || (a.volume === b.volume ? deployment.house.indexOf(a.address) - deployment.house.indexOf(b.address) : a.volume < b.volume ? 1 : -1))
     .slice(0, 5);
   return (
@@ -72,7 +73,7 @@ function SetRow({ state, collection, now }: HomeProps & { collection: Collection
     <article className="set">
       <Link to={pathOf(collection)} className="set-cover"><img src={coverOf(collection) ?? card.large} alt="" loading="lazy" /></Link>
       <div className="set-words">
-        <h2><Link to={pathOf(collection)}>{collection.name}</Link></h2>
+        <h2 className={sizeOf(collection.name)}><Link to={pathOf(collection)}>{collection.name}</Link></h2>
         <p>{collection.about}</p>
         <p className="set-facts">
           {many(collection.pieces.size, "piece")}{facts.floor !== undefined && <>, from <Price value={facts.floor} /></>}
@@ -83,8 +84,14 @@ function SetRow({ state, collection, now }: HomeProps & { collection: Collection
   );
 }
 
+/** The edition that can be taken at the moment. Ours, or one that enough people wanted. */
+export function OpenEdition({ state, now }: HomeProps) {
+  const open = sortEditions(state, now).open.find((c) => isHouse(c.address) || c.edition!.taken.size > 4);
+  return open ? <Feature state={state} collection={open} lead={<p className="quiet">Open edition, <Link to="/editions">see all of them</Link></p>} /> : null;
+}
+
 export function Fresh({ state, now }: HomeProps) {
-  const pieces = sortPieces(state, front(state, allPieces(state)).filter((p) => liveListing(state, p, now)), "recent", now).slice(0, 10);
+  const pieces = sortPieces(state, front(state, piecesOnShow(state)).filter((p) => liveListing(state, p, now)), "recent", now).slice(0, 10);
   if (pieces.length === 0) return null;
   return (
     <section>
@@ -138,6 +145,8 @@ export function Footer() {
       <p>Named after the oasis where the date palms end and the Empty Quarter begins.</p>
       <nav>
         <Link to="/explore">Explore</Link>
+        <Link to="/collections">Collections</Link>
+        <Link to="/editions">Editions</Link>
         <Link to="/activity">Activity</Link>
         <Link to="/weave">Weave</Link>
         <Link to="/create">Create</Link>
