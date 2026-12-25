@@ -1,17 +1,19 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { type Address, isAddress } from "viem";
-import { marketAbi } from "../chain/abi.ts";
+import { type Address, BaseError, ContractFunctionRevertedError } from "viem";
+import { collectionAbi, marketAbi } from "../chain/abi.ts";
 import { client, deployment } from "../chain/config.ts";
 import { useWallet } from "../chain/wallet.ts";
 import { bid, buy, cancelAuction, give, list, type Named, openAuction, settle, unlist } from "../market/actions.ts";
 import { toggle, useCart } from "../market/cart.ts";
+import { readPerson } from "../market/people.ts";
 import { type Auction, type Collection, leastBid, liveListing, phaseOf, type Piece, type State, topBid } from "../market/state.ts";
 import { offersFor, summarize } from "../market/view.ts";
-import { Button, Countdown, Icon, Price, Rolling, useNow, useSecond, Who } from "./bits.tsx";
+import { Button, Countdown, Icon, Price, Rolling, useNow, useSecond } from "./bits.tsx";
 import { Amount, Choice, LASTS, until } from "./fields.tsx";
 import { OfferForm, OfferList } from "./Offers.tsx";
 import { panel } from "./panels.ts";
-import { ago, coins, left, readCoins } from "./words.ts";
+import { nameOf, Who } from "./people.tsx";
+import { ago, coins, left, many, readCoins, short } from "./words.ts";
 
 interface Props {
   state: State;
@@ -31,7 +33,7 @@ function useBusy(): [boolean, (work: () => Promise<unknown>) => void] {
 
 /** Everything one can do with a piece, depending on who is looking and how it is offered. */
 export function Trade(props: Props) {
-  const { state, piece, collection } = props;
+  const { state, piece } = props;
   const me = useWallet().address;
   const now = useNow();
   const mine = piece.owner === me;
@@ -43,7 +45,7 @@ export function Trade(props: Props) {
       {offers.length > 0 && (
         <section className="offer-box">
           <h2>Offers</h2>
-          <OfferList offers={offers.slice(0, 6)} collection={collection} sell={mine && !piece.auction ? props.thing : undefined} />
+          <OfferList state={state} offers={offers.slice(0, 6)} sell={mine && !piece.auction ? props.thing : undefined} />
         </section>
       )}
     </div>
@@ -85,7 +87,7 @@ function Buyer({ state, collection, piece, thing, best }: Props & { best?: bigin
         </div>
       )}
       {offering ? (
-        <OfferForm collection={collection} thing={thing} best={best} floor={listing?.price ?? floor} onDone={() => setOffering(false)} />
+        <OfferForm state={state} collection={collection} thing={thing} best={best} floor={listing?.price ?? floor} onDone={() => setOffering(false)} />
       ) : (
         <Button look={listing ? "plain" : "main"} onClick={() => (address ? setOffering(true) : panel.set("wallet"))}>Make an offer</Button>
       )}
@@ -146,7 +148,7 @@ function AuctionBox({ piece, thing, auction, mine }: Props & { auction: Auction;
   );
 }
 
-const lengthName = (seconds: number) => (seconds < 86_400 ? `${Math.round(seconds / 3600)} hours` : seconds === 86_400 ? "24 hours" : `${Math.round(seconds / 86_400)} days`);
+const lengthName = (seconds: number) => (seconds > 86_400 ? many(Math.round(seconds / 86_400), "day") : many(Math.round(seconds / 3600), "hour"));
 
 const LENGTHS = [[3600, "1 hour"], [21_600, "6 hours"], [86_400, "1 day"], [259_200, "3 days"], [604_800, "7 days"]] as const;
 
@@ -155,7 +157,17 @@ function Owner({ state, collection, piece, thing }: Props) {
   const [busy, run] = useBusy();
   const [mode, setMode] = useState<"price" | "auction" | "send">();
   const listing = liveListing(state, piece, now);
+  const stuck = useStuck(collection, piece);
   const close = () => setMode(undefined);
+
+  if (stuck) {
+    return (
+      <section className="box">
+        <div className="box-price"><span>This one is yours</span><strong className="was">To keep</strong></div>
+        <p className="note">Its contract does not let it change hands, so it cannot be sold or sent.</p>
+      </section>
+    );
+  }
 
   return (
     <section className="box">
@@ -173,7 +185,7 @@ function Owner({ state, collection, piece, thing }: Props) {
       )}
       {mode === "price" ? <SellForm {...{ state, collection, piece, thing }} onDone={close} />
         : mode === "auction" ? <AuctionForm {...{ state, collection, piece, thing }} onDone={close} />
-        : mode === "send" ? <SendForm thing={thing} onDone={close} />
+        : mode === "send" ? <SendForm state={state} things={[thing]} onDone={close} />
         : (
           <div className="box-acts">
             <Button look="main" onClick={() => setMode("price")}>{listing ? "Change the price" : "Sell it"}</Button>
@@ -184,6 +196,18 @@ function Owner({ state, collection, piece, thing }: Props) {
       {mode && <Button look="plain" onClick={close}>Never mind</Button>}
     </section>
   );
+}
+
+/** Some contracts hand out pieces that can never leave, certificates for example. Offering one would only cost the buyer a fee. */
+function useStuck(collection: Collection, piece: Piece): boolean {
+  const [stuck, setStuck] = useState(false);
+  const outside = collection.kind === "outside";
+  useEffect(() => {
+    if (!outside) return;
+    client.simulateContract({ address: collection.address, abi: collectionAbi, functionName: "transferFrom", args: [piece.owner, deployment.market, BigInt(piece.id)], account: piece.owner })
+      .then(() => setStuck(false), (error) => setStuck(error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError)));
+  }, [outside, collection.address, piece.id, piece.owner]);
+  return stuck;
 }
 
 /** What the seller keeps. For collections from elsewhere the contract is asked what the artist gets. */
@@ -246,17 +270,27 @@ function AuctionForm({ state, collection, piece, thing, onDone }: Props & { onDo
   );
 }
 
-function SendForm({ thing, onDone }: { thing: Named; onDone: () => void }) {
+/** Takes an address or the name of somebody who has one here. Several pieces go one after the other. */
+export function SendForm({ state, things, onDone }: { state: State; things: Named[]; onDone: () => void }) {
   const me = useWallet().address;
   const [busy, run] = useBusy();
-  const [to, setTo] = useState("");
-  const clean = to.trim();
-  const good = isAddress(clean) && !/^0x0+$/.test(clean) && clean.toLowerCase() !== me && clean.toLowerCase() !== thing.piece.collection;
+  const [text, setText] = useState("");
+  const to = readPerson(state, text);
+  const good = to && !/^0x0+$/.test(to) && to !== me && !things.some((t) => t.piece.collection === to);
+  const many = things.length > 1;
+  const send = async () => {
+    for (const thing of things) if (!(await give(thing, to!))) return;
+    onDone();
+  };
   return (
     <div className="form">
-      <label className="field"><span>Send it to</span><input value={to} onChange={(event) => setTo(event.target.value)} placeholder="0x…" spellCheck={false} autoFocus /></label>
-      <Button look="main" busy={busy} disabled={!good} onClick={() => run(async () => { if (await give(thing, clean as Address)) onDone(); })}>Send it</Button>
-      <p className="note">{clean && !good ? "This is not an address one can send to." : "Check it twice. Nobody can bring it back."}</p>
+      <label className="field"><span>Send {many ? "them" : "it"} to</span><input value={text} onChange={(event) => setText(event.target.value)} placeholder="0x… or a name" spellCheck={false} autoFocus /></label>
+      <Button look="main" busy={busy} disabled={!good} onClick={() => run(send)}>{good ? `Send ${many ? "them" : "it"} to ${nameOf(state, to)}` : `Send ${many ? "them" : "it"}`}</Button>
+      <p className="note">
+        {text.trim() && !good ? "There is nobody by that name or address to send to."
+          : good && state.people.get(to)?.name ? `${nameOf(state, to)} is ${short(to)}. Nobody can bring it back.`
+          : `Check it twice. Nobody can bring ${many ? "them" : "it"} back.${many ? " Your wallet asks once for each piece." : ""}`}
+      </p>
     </div>
   );
 }
