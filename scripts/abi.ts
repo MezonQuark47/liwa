@@ -10,7 +10,7 @@ const clean = (value: unknown): unknown => {
 };
 
 let text = "// Written by scripts/abi.ts.\n";
-for (const name of ["Market", "Studio", "Collection", "Sadu"]) {
+for (const name of ["Market", "Offers", "Studio", "Collection", "Press", "Edition", "Sadu", "Names"]) {
   const { abi } = JSON.parse(readFileSync(join(root, `contracts/out/${name}.sol/${name}.json`), "utf8"));
   text += `\nexport const ${name.toLowerCase()}Abi = ${JSON.stringify(clean(abi))} as const;\n`;
 }

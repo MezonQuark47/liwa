@@ -3,14 +3,20 @@ import live from "./live.json" with { type: "json" };
 
 interface Deployment {
   market: Address;
+  /** Offers for several pieces, or for those that share a trait. */
+  offers: Address;
   studio: Address;
+  press: Address;
   sadu: Address;
+  names: Address;
   /** The block the market was deployed in. Nothing before it matters to us. */
   block: number;
   /** Our own collections, shown first and marked as such. */
   house: Address[];
   /** A lantern of ours whose picture is kept whole on the chain. */
   fanous?: Address;
+  /** Our own editions. */
+  editions?: Address[];
 }
 
 /** Set by scripts/local.ts, which runs the whole market on this computer. */
@@ -19,6 +25,8 @@ const local = import.meta.env?.VITE_LOCAL ? (JSON.parse(import.meta.env.VITE_LOC
 export const isLocal = local !== undefined;
 /** scripts/deploy.ts writes live.json. */
 export const deployment = local ?? (live as Deployment);
+/** What was stored for other contracts must not be mixed with what we read now. */
+export const era = `${deployment.market}/${deployment.names}`;
 
 export const chain = defineChain({
   id: 99999,

@@ -2,13 +2,14 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { type Address, encodeAbiParameters, type Hex } from "viem";
-import { studioAbi } from "../src/chain/abi.ts";
+import { pressAbi, studioAbi } from "../src/chain/abi.ts";
 import { chain, client, deployment } from "../src/chain/config.ts";
 import { deployer } from "./key.ts";
 
 const one = [{ type: "address" }] as const;
 const { address: owner } = deployer();
-const blueprint = await client.readContract({ address: deployment.studio, abi: studioAbi, functionName: "blueprint" });
+const collection = await client.readContract({ address: deployment.studio, abi: studioAbi, functionName: "blueprint" });
+const edition = await client.readContract({ address: deployment.press, abi: pressAbi, functionName: "blueprint" });
 const market = encodeAbiParameters(one, [deployment.market]);
 
 function verify(name: string, address: Address, args: Hex) {
@@ -29,5 +30,9 @@ await Promise.all([
   verify("Market", deployment.market, encodeAbiParameters([...one, ...one], [owner, owner])),
   verify("Studio", deployment.studio, market),
   verify("Sadu", deployment.sadu, market),
-  verify("Collection", blueprint, market),
+  verify("Collection", collection, market),
+  verify("Offers", deployment.offers, market),
+  verify("Press", deployment.press, market),
+  verify("Edition", edition, market),
+  verify("Names", deployment.names, "0x"),
 ]);

@@ -1,17 +1,18 @@
 /**
- * Puts the market on ADI Chain Testnet: the contracts, our three collections, what is for sale in them, the first cloths and a lantern.
+ * Puts the market on ADI Chain Testnet: the contracts, our three collections, what is for sale in them, the first cloths,
+ * a lantern, an open edition and the name of the house.
  * Every step is written to src/chain/live.json, so after a failure it can simply be started again.
- * With RPC set to a local chain it is a rehearsal and writes nothing.
+ * With RPC set to a local chain, empty or a copy of the network, it is a rehearsal and writes nothing.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  type Abi, type Address, bytesToHex, createPublicClient, createWalletClient, encodeDeployData, formatEther, type Hex, http, parseEther, parseEventLogs, type TransactionReceipt, zeroAddress,
+  type Abi, type Address, createPublicClient, createWalletClient, encodeDeployData, formatEther, type Hex, http, parseEther, parseEventLogs, type TransactionReceipt, zeroAddress,
 } from "viem";
-import { collectionAbi, marketAbi, saduAbi, studioAbi } from "../src/chain/abi.ts";
+import { collectionAbi, marketAbi, namesAbi, pressAbi, saduAbi, studioAbi } from "../src/chain/abi.ts";
 import { chain } from "../src/chain/config.ts";
-import { PART } from "../src/market/picture.ts";
 import { HOME } from "../src/site.ts";
+import { DALLAH, HOUSE, partsOf } from "./house.ts";
 import { deployer } from "./key.ts";
 
 interface Set {
@@ -31,8 +32,14 @@ const account = deployer();
 const reader = createPublicClient({ chain, transport, cacheTime: 0 });
 const wallet = createWalletClient({ account, chain, transport });
 
-const live = JSON.parse(readFileSync(file, "utf8")) as { market: Address; studio: Address; sadu: Address; block: number; house: Address[]; fanous?: Address };
-if (rehearsal) Object.assign(live, { market: zeroAddress, studio: zeroAddress, sadu: zeroAddress, block: 0, house: [], fanous: undefined });
+const CONTRACTS = { Market: "market", Offers: "offers", Studio: "studio", Press: "press", Sadu: "sadu", Names: "names" } as const;
+type Contract = keyof typeof CONTRACTS;
+type Live = Record<(typeof CONTRACTS)[Contract], Address> & { block: number; house: Address[]; fanous?: Address; editions?: Address[] };
+
+const empty = { ...Object.fromEntries(Object.values(CONTRACTS).map((slot) => [slot, zeroAddress])), block: 0, house: [] } as unknown as Live;
+const written = { ...empty, ...(JSON.parse(readFileSync(file, "utf8")) as Partial<Live>) };
+const there = !rehearsal || (await reader.getCode({ address: written.market })) !== undefined;
+const live = there ? written : empty;
 const save = () => {
   if (!rehearsal) writeFileSync(file, JSON.stringify(live, null, 2) + "\n");
 };
@@ -49,7 +56,7 @@ async function send(what: string, address: Address, abi: Abi, functionName: stri
   const gas = await reader.estimateContractGas({ account, address, abi, functionName, args });
   return finish(what, await wallet.writeContract({ address, abi, functionName, args, gas: (gas * 5n) / 4n }));
 }
-async function put(name: "Market" | "Studio" | "Sadu", args: unknown[]) {
+async function put(name: Contract, args: unknown[]) {
   const { abi, bytecode } = JSON.parse(readFileSync(join(root, `contracts/out/${name}.sol/${name}.json`), "utf8"));
   const receipt = await finish(name, await wallet.sendTransaction({ data: encodeDeployData({ abi, bytecode: bytecode.object, args }) }));
   return { address: receipt.contractAddress!.toLowerCase() as Address, block: Number(receipt.blockNumber) };
@@ -62,10 +69,10 @@ if (live.market === zeroAddress) {
   Object.assign(live, { market: address, block });
   save();
 }
-for (const name of ["Studio", "Sadu"] as const) {
-  const slot = name.toLowerCase() as "studio" | "sadu";
+for (const name of ["Studio", "Sadu", "Offers", "Press", "Names"] as const) {
+  const slot = CONTRACTS[name];
   if (live[slot] !== zeroAddress) continue;
-  live[slot] = (await put(name, [live.market])).address;
+  live[slot] = (await put(name, name === "Names" ? [] : [live.market])).address;
   save();
 }
 
@@ -113,8 +120,7 @@ for (let n = Number(woven) + 1; n <= 3; n++) await send(`Sadu, cloth ${n}`, live
 
 // One picture kept whole on the chain, minted with the same call as any visitor's.
 if (!live.fanous) {
-  const picture = readFileSync(join(root, "art/fanous.webp"));
-  const parts = Array.from({ length: Math.ceil(picture.length / PART) }, (_, i) => bytesToHex(picture.subarray(i * PART, (i + 1) * PART)));
+  const parts = partsOf(join(root, "art/fanous.webp"));
   const about = "Lanterns of pierced brass. Every picture here is kept whole on the chain, with no file anywhere else.";
   const receipt = await send(`Fanous, ${parts.length} parts`, live.studio, studioAbi as Abi, "createAndMint", [
     { name: "Fanous", symbol: "FANOUS", about, cover: "", royalty: 500n, folder: "" },
@@ -133,4 +139,19 @@ if (holder === zeroAddress) {
   await send("Fanous, for sale", live.market, marketAbi as Abi, "list", [[{ collection: live.fanous, id: 1n, price: parseEther("2.5"), until }]]);
 }
 
+if (!live.editions?.length) {
+  const { work, royalty, price, copies, each } = DALLAH;
+  const receipt = await send(`${work.name}, ${copies} copies`, live.press, pressAbi as Abi, "open", [
+    work, partsOf(DALLAH.file), royalty, { price: parseEther(price), from: 0, until: 0, copies, each }, { price: 0n, from: 0, each: 0 }, "0x",
+  ]);
+  live.editions = [parseEventLogs({ abi: pressAbi, logs: receipt.logs, eventName: "Opened" })[0]!.args.edition.toLowerCase() as Address];
+  save();
+}
+
+// The house signs with a name, and with a sail that is not for sale as its picture.
+if (!(await reader.readContract({ address: live.names, abi: namesAbi, functionName: "nameOf", args: [account.address] }))) {
+  await send(`The name ${HOUSE.name}`, live.names, namesAbi as Abi, "introduce", [HOUSE.name, HOUSE.about, HOME, live.house[0], 20n]);
+}
+
 console.log(`Done. It cost ${Number(formatEther(spent)).toFixed(3)} ADI.`);
+if (rehearsal) console.log(JSON.stringify(live));
