@@ -14,7 +14,9 @@ contract Crowd is Test {
     uint256 public offers;
     uint256 public trades;
 
-    constructor(Market market_, WithRoyalty token_) {
+    /// @dev The money comes from outside and is handed on in plain transfers. Money from `vm.deal` goes missing now and
+    /// then in runs as long as these, after a call that failed.
+    constructor(Market market_, WithRoyalty token_) payable {
         market = market_;
         token = token_;
         picky = new Picky();
@@ -22,11 +24,13 @@ contract Crowd is Test {
         for (uint256 i; i < 10; ++i) {
             token.mint(people[i % 5]);
         }
+        picky.setOpen(true);
         for (uint256 i; i < 5; ++i) {
             vm.prank(people[i]);
             token.setApprovalForAll(address(market), true);
-            vm.deal(people[i], 10_000 ether);
+            payable(people[i]).transfer(10_000 ether);
         }
+        picky.setOpen(false);
         token.setRoyalty(address(picky), 700);
     }
 
@@ -128,7 +132,7 @@ contract MarketInvariantTest is Test {
         vm.warp(1_800_000_000);
         market = new Market(address(this), treasury);
         token = new WithRoyalty();
-        crowd = new Crowd(market, token);
+        crowd = new Crowd{value: 50_000 ether}(market, token);
         targetContract(address(crowd));
     }
 
